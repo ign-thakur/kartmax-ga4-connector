@@ -39,7 +39,7 @@ flowchart LR
 
 | Path | Technology | Reports |
 |------|------------|---------|
-| GMV / Sessions (API, CLI reports, Sheets) | MCP HTTP + service-account Bearer to MCP | `gmv_by_source`, `sessions_by_source` |
+| Traffic / GMV / Sessions (API, CLI, Sheets) | MCP HTTP + service-account Bearer to MCP | `traffic_by_source` (merged), `gmv_by_source`, `sessions_by_source` |
 | Events by name | Direct GA4 Data API (service account) | `events_by_name` — **CLI only** (no `/api/v1` route) |
 | Health | MCP connectivity probe | `GET /api/v1/health` |
 
@@ -53,8 +53,9 @@ Inside **Docker Compose**, the connector uses `MCP_SERVER_URL=http://analytics-m
 |--------|------|------|---------|
 | `POST` | `/api/v1/auth/token` | Client credentials (form) | Issue JWT |
 | `GET` | `/api/v1/health` | Bearer JWT or `X-API-Key` | Connector + MCP status |
-| `GET` | `/api/v1/reports/gmv-by-source` | Bearer JWT or `X-API-Key` | GMV by session source |
-| `GET` | `/api/v1/reports/sessions-by-source` | Bearer JWT or `X-API-Key` | Sessions by session source |
+| `GET` | `/api/v1/reports/traffic-by-source` | Bearer JWT or `X-API-Key` | Merged GMV + sessions by UTM/device |
+| `GET` | `/api/v1/reports/gmv-by-source` | Bearer JWT or `X-API-Key` | GMV by UTM/device |
+| `GET` | `/api/v1/reports/sessions-by-source` | Bearer JWT or `X-API-Key` | Sessions by UTM/device |
 | `POST` | `/api/v1/exports/google-sheets` | **Bearer JWT only** | Upsert GMV and/or Sessions tabs |
 
 JWT tokens carry **scopes** and a **property allowlist** per OAuth client. Sheets export requires scopes matching the requested report types.
@@ -76,8 +77,9 @@ When `ENABLE_DASHBOARD=true`, unauthenticated routes include `/`, `/api/dashboar
 | `status` | GA4 Data API connectivity |
 | `mcp-status` | MCP HTTP connectivity |
 | `mcp-run-report-smoke` | MCP `run_report` smoke (sessions, yesterday) |
-| `report gmv-by-source` | MCP report → JSON in `output/` |
-| `report sessions-by-source` | MCP report → JSON in `output/` |
+| `report traffic-by-source` | Merged MCP report (GMV + sessions, UTM/device) → JSON in `output/` |
+| `report gmv-by-source` | MCP GMV-only report → JSON in `output/` |
+| `report sessions-by-source` | MCP sessions-only report → JSON in `output/` |
 | `report events-by-name` | Direct GA4 → JSON in `output/` |
 | `serve` | Local uvicorn (respects `ENABLE_*` from `.env`) |
 

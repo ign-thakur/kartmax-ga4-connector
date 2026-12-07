@@ -5,15 +5,22 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 
-class GmvSourceRow(BaseModel):
+class TrafficDimensions(BaseModel):
     date: str
-    source: str
+    utm_source: str
+    source: str | None = None
+
+
+class GmvSourceRow(TrafficDimensions):
     gmv: float
 
 
-class SessionsSourceRow(BaseModel):
-    date: str
-    source: str
+class SessionsSourceRow(TrafficDimensions):
+    sessions: float
+
+
+class TrafficSourceRow(TrafficDimensions):
+    gmv: float
     sessions: float
 
 
@@ -21,6 +28,7 @@ class SourceReportResponse(BaseModel):
     success: bool = True
     report_type: str
     property_id: str
+    website_domain: str | None = None
     start_date: str
     end_date: str
     currency: str | None = None
@@ -48,7 +56,7 @@ class TokenResponse(BaseModel):
 
 class GoogleSheetsExportRequest(BaseModel):
     property_id: str
-    report_types: list[str] = Field(..., min_length=1, max_length=2)
+    report_types: list[str] = Field(..., min_length=1, max_length=3)
     start_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     end_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     spreadsheet_id: str = Field(..., min_length=10, max_length=128)

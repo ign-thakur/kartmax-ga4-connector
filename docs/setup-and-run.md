@@ -303,8 +303,16 @@ py -m src.main mcp-status
 py -m src.main mcp-run-report-smoke
 
 # Reports (write JSON under output/)
+py -m src.main report traffic-by-source --preset last-7-days
 py -m src.main report gmv-by-source --preset last-7-days
 py -m src.main report sessions-by-source --preset last-7-days
+
+# Push previous-day / date-range traffic rows to KX campaign-ga4
+# (requires .secrets/kx-sites.json with site_token + MCP running)
+# UAT base: https://engine.uatkartmax.com/api/post-action
+# Prod base: https://engine.kartmax.in/api/post-action
+py -m src.main push campaign-ga4 --start-date 2026-11-30 --end-date 2026-11-30
+
 py -m src.main report events-by-name --preset last-7-days
 
 # Local web server (respects ENABLE_DASHBOARD / ENABLE_OPS_CONSOLE from .env)

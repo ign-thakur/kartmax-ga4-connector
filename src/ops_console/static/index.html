@@ -122,10 +122,13 @@
           <label>Property ID<input name="property_id" type="text" required /></label>
           <label>Spreadsheet ID<input name="spreadsheet_id" type="text" required /></label>
           <label class="checkbox-row span-full">
-            <input name="gmv" type="checkbox" checked /> GMV by Source
+            <input name="traffic" type="checkbox" checked /> Traffic by Source (merged)
           </label>
           <label class="checkbox-row span-full">
-            <input name="sessions" type="checkbox" checked /> Sessions by Source
+            <input name="gmv" type="checkbox" /> GMV by Source
+          </label>
+          <label class="checkbox-row span-full">
+            <input name="sessions" type="checkbox" /> Sessions by Source
           </label>
           <div class="form-actions span-full">
             <button type="submit" class="btn btn-primary">Export to Google Sheets</button>

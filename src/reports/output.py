@@ -17,9 +17,11 @@ def build_report_payload(
     end_date: str,
     data: list[dict[str, Any]],
     currency: str | None = None,
+    website_domain: str | None = None,
 ) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "property_id": property_id,
+        "website_domain": website_domain or "(not set)",
         "report_type": report_type,
         "start_date": start_date,
         "end_date": end_date,
@@ -41,28 +43,45 @@ def write_report_json(payload: dict[str, Any], filename_stem: str) -> Path:
     return path
 
 
+_TRAFFIC_DIM_KEYS = ("utm_source",)
+
+
 def validate_report_rows(
     rows: list[dict[str, Any]],
     *,
-    metric_key: str,
+    metric_key: str | None = None,
+    metric_keys: list[str] | None = None,
     expect_currency: bool,
     currency: str | None,
+    require_traffic_dimensions: bool = False,
 ) -> None:
     if not rows:
         raise ValueError("GA4 returned no data rows for the requested range.")
 
+    keys = list(metric_keys) if metric_keys is not None else []
+    if metric_key is not None and metric_key not in keys:
+        keys.append(metric_key)
+    if not keys:
+        raise ValueError("validate_report_rows requires metric_key or metric_keys.")
+
     for row in rows:
         if not row.get("date"):
             raise ValueError("Row missing date dimension.")
-        if "source" not in row:
-            raise ValueError("Row missing source dimension.")
-        raw = row.get(metric_key)
-        if raw is None:
-            raise ValueError(f"Row missing metric '{metric_key}'.")
-        try:
-            float(raw)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"Non-numeric {metric_key}: {raw!r}") from exc
+        has_source = "source" in row or "utm_source" in row
+        if not has_source:
+            raise ValueError("Row missing source / utm_source dimension.")
+        if require_traffic_dimensions:
+            for dim_key in _TRAFFIC_DIM_KEYS:
+                if dim_key not in row:
+                    raise ValueError(f"Row missing traffic dimension '{dim_key}'.")
+        for key in keys:
+            raw = row.get(key)
+            if raw is None:
+                raise ValueError(f"Row missing metric '{key}'.")
+            try:
+                float(raw)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(f"Non-numeric {key}: {raw!r}") from exc
 
     if expect_currency and not currency:
         logger.warning("GMV report has no currency_code in GA4 metric metadata.")

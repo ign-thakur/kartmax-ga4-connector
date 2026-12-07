@@ -47,11 +47,24 @@
       form: true,
     },
     {
+      id: "traffic",
+      method: "GET",
+      path: `${API}/reports/traffic-by-source`,
+      title: "Traffic by Source",
+      description: "Merged GMV + sessions by UTM and device dimensions.",
+      headers: [
+        "Authorization: Bearer &lt;access_token&gt; (scopes reports:gmv + reports:sessions)",
+      ],
+      query: ["property_id", "start_date", "end_date"],
+      body: null,
+      needsAuth: true,
+    },
+    {
       id: "gmv",
       method: "GET",
       path: `${API}/reports/gmv-by-source`,
       title: "GMV by Source",
-      description: "GMV aggregated by session source.",
+      description: "GMV by UTM and device dimensions.",
       headers: ["Authorization: Bearer &lt;access_token&gt; (scope reports:gmv)"],
       query: ["property_id", "start_date", "end_date"],
       body: null,
@@ -62,7 +75,7 @@
       method: "GET",
       path: `${API}/reports/sessions-by-source`,
       title: "Sessions by Source",
-      description: "Sessions aggregated by session source.",
+      description: "Sessions by UTM and device dimensions.",
       headers: ["Authorization: Bearer &lt;access_token&gt; (scope reports:sessions)"],
       query: ["property_id", "start_date", "end_date"],
       body: null,
@@ -646,8 +659,9 @@
             <label>start_date<input type="date" name="start_date" /></label>
             <label>end_date<input type="date" name="end_date" /></label>
             <label>spreadsheet_id<input type="text" name="spreadsheet_id" /></label>
-            <label class="checkbox-row"><input type="checkbox" name="gmv" checked /> gmv_by_source</label>
-            <label class="checkbox-row"><input type="checkbox" name="sessions" checked /> sessions_by_source</label>
+            <label class="checkbox-row"><input type="checkbox" name="traffic" checked /> traffic_by_source</label>
+            <label class="checkbox-row"><input type="checkbox" name="gmv" /> gmv_by_source</label>
+            <label class="checkbox-row"><input type="checkbox" name="sessions" /> sessions_by_source</label>
           </div>`
             : ep.id === "token"
               ? `<div class="api-fields form-grid" data-ep="${ep.id}">
@@ -711,6 +725,7 @@
     }
     if (ep.id === "sheets" && fields) {
       const types = [];
+      if (fields.querySelector('[name="traffic"]')?.checked) types.push("traffic_by_source");
       if (fields.querySelector('[name="gmv"]')?.checked) types.push("gmv_by_source");
       if (fields.querySelector('[name="sessions"]')?.checked) types.push("sessions_by_source");
       return JSON.stringify({
@@ -782,6 +797,7 @@
       return;
     }
     const types = [];
+    if (form.traffic?.checked) types.push("traffic_by_source");
     if (form.gmv.checked) types.push("gmv_by_source");
     if (form.sessions.checked) types.push("sessions_by_source");
     if (!types.length) {

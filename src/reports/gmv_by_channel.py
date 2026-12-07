@@ -39,6 +39,7 @@ def fetch_gmv_by_source(
             metric_key=METRIC_KEY,
             expect_currency=True,
             currency=currency,
+            require_traffic_dimensions=True,
         )
 
     payload = build_report_payload(

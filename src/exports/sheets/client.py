@@ -6,7 +6,14 @@ from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
 
 from src.auth.service_account import sheets_credentials
-from src.exports.sheets.constants import GMV_HEADERS, SESSIONS_HEADERS, TAB_GMV, TAB_SESSIONS
+from src.exports.sheets.constants import (
+    GMV_HEADERS,
+    SESSIONS_HEADERS,
+    TAB_GMV,
+    TAB_SESSIONS,
+    TAB_TRAFFIC,
+    TRAFFIC_HEADERS,
+)
 from src.exports.sheets.errors import (
     SheetsNotFoundError,
     SheetsPermissionError,
@@ -116,4 +123,5 @@ def assert_tab_and_headers(
 TAB_HEADERS = {
     TAB_GMV: GMV_HEADERS,
     TAB_SESSIONS: SESSIONS_HEADERS,
+    TAB_TRAFFIC: TRAFFIC_HEADERS,
 }

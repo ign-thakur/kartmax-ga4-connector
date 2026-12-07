@@ -10,7 +10,7 @@ GA4 analytics connector for KartmaX: **MCP-backed** GMV and Sessions by source, 
 |------------|----------------|
 | **REST v1 API** | `POST /api/v1/auth/token` then Bearer JWT on `/api/v1/*` (see table below) |
 | **Ops Console** | `ENABLE_OPS_CONSOLE=true` → [http://localhost:8080/ops](http://localhost:8080/ops) |
-| **CLI reports** | `py -m src.main report gmv-by-source` (writes JSON under `output/`) |
+| **CLI reports** | `py -m src.main report traffic-by-source` (merged GMV + sessions; writes JSON under `output/`) |
 | **Events by name** | `py -m src.main report events-by-name` — **CLI only** (no v1 REST route) |
 | **Docker stack** | Connector + official `analytics-mcp` over HTTP |
 | **Legacy channel UI** | `ENABLE_DASHBOARD=true` → `/` (unauthenticated; dev only) |
@@ -45,7 +45,8 @@ Step-by-step install, env vars, and troubleshooting: [docs/setup-and-run.md](doc
 |--------|------|--------|
 | `POST` | `/api/v1/auth/token` | `grant_type=client_credentials` |
 | `GET` | `/api/v1/health` | Scope `health:read` (JWT) or `X-API-Key` |
-| `GET` | `/api/v1/reports/gmv-by-source` | Query: `property_id`, `start_date`, `end_date` |
+| `GET` | `/api/v1/reports/traffic-by-source` | Query: `property_id`, `start_date`, `end_date` |
+| `GET` | `/api/v1/reports/gmv-by-source` | Same query params |
 | `GET` | `/api/v1/reports/sessions-by-source` | Same query params |
 | `POST` | `/api/v1/exports/google-sheets` | **JWT only**; body: `property_id`, dates, `spreadsheet_id`, `report_types` |
 
@@ -60,7 +61,7 @@ py -m pip install -r requirements.txt -c constraints.txt
 $env:PYTHONPATH = (Get-Location).Path
 
 py -m src.main mcp-status
-py -m src.main report gmv-by-source --preset last-7-days
+py -m src.main report traffic-by-source --preset last-7-days
 py -m src.main report events-by-name --preset yesterday
 ```
 
