@@ -39,6 +39,7 @@ def fetch_sessions_by_source(
             metric_key=METRIC_KEY,
             expect_currency=False,
             currency=None,
+            require_traffic_dimensions=True,
         )
 
     payload = build_report_payload(

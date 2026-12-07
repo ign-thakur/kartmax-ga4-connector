@@ -100,6 +100,7 @@ JWT claims include `client_id`, `scope`, and `properties` (allowlisted GA4 prope
 | `health:read` | `GET /api/v1/health` |
 | `reports:gmv` | `GET /api/v1/reports/gmv-by-source` |
 | `reports:sessions` | `GET /api/v1/reports/sessions-by-source` |
+| `reports:gmv` + `reports:sessions` | `GET /api/v1/reports/traffic-by-source` |
 
 Legacy `X-API-Key` remains supported temporarily on report/health routes. Bearer is recommended for new integrations.
 
@@ -109,7 +110,7 @@ Legacy `X-API-Key` remains supported temporarily on report/health routes. Bearer
 
 1. Enable **Google Sheets API** in the same GCP project as the service account.
 2. Share the spreadsheet with the service account email as **Editor**.
-3. Keep existing tabs **`GMV by Source`** and **`Sessions by Source`** with the expected header row (tabs are **not** auto-created).
+3. Keep tabs **`Traffic by Source`**, **`GMV by Source`**, and/or **`Sessions by Source`** with the expected header row (tabs are **not** auto-created). UTM/device columns are required on these tabs after the traffic-dimensions change.
 
 **Export (Bearer JWT required):**
 
@@ -119,7 +120,7 @@ curl -sS -X POST http://localhost:8080/api/v1/exports/google-sheets \
   -H "Content-Type: application/json" \
   -d '{
     "property_id": "352673114",
-    "report_types": ["gmv_by_source", "sessions_by_source"],
+    "report_types": ["traffic_by_source"],
     "start_date": "2026-11-18",
     "end_date": "2026-11-18",
     "spreadsheet_id": "1Cr-Rt0LtjqguWTrGuxTxMfSSBQfjO--X6U12bIXzdeg"

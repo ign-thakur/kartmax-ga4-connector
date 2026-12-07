@@ -199,9 +199,11 @@ def test_gmv_sheet_rows_preserve_raw_sources():
         }
     )
     rows = _gmv_sheet_rows(report, synced_at="2026-11-19T10:00:00+00:00")
+    # date, property, website_domain, utm_source, gmv
     assert rows[0][2] == "(not set)"
-    assert rows[1][2] == "m.facebook.com"
-    assert rows[0][3] == 1.0
+    assert rows[0][3] == "(not set)"
+    assert rows[1][3] == "m.facebook.com"
+    assert rows[0][4] == 1.0
 
 
 def test_sessions_sheet_rows_numeric_values():
@@ -217,4 +219,5 @@ def test_sessions_sheet_rows_numeric_values():
         }
     )
     rows = _sessions_sheet_rows(report, synced_at="2026-11-19T10:00:00+00:00")
-    assert rows[0][3] == 4094.0
+    # date, property, website_domain, utm_source, sessions
+    assert rows[0][4] == 4094.0

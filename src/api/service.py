@@ -10,6 +10,7 @@ from src.api.schemas import (
     HealthResponse,
     SessionsSourceRow,
     SourceReportResponse,
+    TrafficSourceRow,
 )
 from src.api.validation import validate_property_id, validate_report_date_range
 from src.config.dates import ResolvedDateRange
@@ -24,7 +25,11 @@ from src.reports.sessions_by_channel import (
     REPORT_TYPE as SESSIONS_REPORT_TYPE,
     fetch_sessions_by_source,
 )
-
+from src.reports.traffic_by_source import (
+    METRIC_KEYS as TRAFFIC_METRIC_KEYS,
+    REPORT_TYPE as TRAFFIC_REPORT_TYPE,
+    fetch_traffic_by_source,
+)
 
 def _date_range(start_date: str, end_date: str) -> ResolvedDateRange:
     return ResolvedDateRange(
@@ -35,20 +40,31 @@ def _date_range(start_date: str, end_date: str) -> ResolvedDateRange:
     )
 
 
-def _numeric_rows(payload: dict[str, Any], metric_key: str) -> list[dict[str, Any]]:
-    row_model = GmvSourceRow if metric_key == GMV_METRIC_KEY else SessionsSourceRow
+def _dimension_fields(row: dict[str, Any]) -> dict[str, Any]:
+    utm_source = row.get("utm_source") or row.get("source") or "(not set)"
+    return {
+        "date": row["date"],
+        "utm_source": utm_source,
+        "source": utm_source,
+    }
+
+
+def _numeric_rows(
+    payload: dict[str, Any],
+    *,
+    metric_keys: list[str],
+    row_model: type,
+) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for row in payload.get("data") or []:
-        raw = row.get(metric_key)
-        if raw is None:
-            raise ValueError(f"Row missing metric '{metric_key}'.")
-        model = row_model.model_validate(
-            {
-                "date": row["date"],
-                "source": row["source"],
-                metric_key: float(raw),
-            }
-        )
+        fields = _dimension_fields(row)
+        for key in metric_keys:
+            raw = row.get(key)
+            if raw is None:
+                raise ValueError(f"Row missing metric '{key}'.")
+            value = float(raw)
+            fields[key] = round(value, 2) if key == "gmv" else value
+        model = row_model.model_validate(fields)
         rows.append(model.model_dump())
     return rows
 
@@ -69,10 +85,15 @@ def fetch_gmv_report_for_api(
     return SourceReportResponse(
         report_type=GMV_REPORT_TYPE,
         property_id=str(payload["property_id"]),
+        website_domain=payload.get("website_domain"),
         currency=payload.get("currency"),
         start_date=payload["start_date"],
         end_date=payload["end_date"],
-        data=_numeric_rows(payload, GMV_METRIC_KEY),
+        data=_numeric_rows(
+            payload,
+            metric_keys=[GMV_METRIC_KEY],
+            row_model=GmvSourceRow,
+        ),
     )
 
 
@@ -92,10 +113,43 @@ def fetch_sessions_report_for_api(
     return SourceReportResponse(
         report_type=SESSIONS_REPORT_TYPE,
         property_id=str(payload["property_id"]),
+        website_domain=payload.get("website_domain"),
         currency=payload.get("currency"),
         start_date=payload["start_date"],
         end_date=payload["end_date"],
-        data=_numeric_rows(payload, SESSIONS_METRIC_KEY),
+        data=_numeric_rows(
+            payload,
+            metric_keys=[SESSIONS_METRIC_KEY],
+            row_model=SessionsSourceRow,
+        ),
+    )
+
+
+def fetch_traffic_report_for_api(
+    *,
+    property_id: str,
+    start_date: str,
+    end_date: str,
+) -> SourceReportResponse:
+    pid = validate_property_id(property_id)
+    start, end = validate_report_date_range(start_date, end_date)
+    payload = fetch_traffic_by_source(
+        _date_range(start, end),
+        property_id=pid,
+        allow_empty=True,
+    )
+    return SourceReportResponse(
+        report_type=TRAFFIC_REPORT_TYPE,
+        property_id=str(payload["property_id"]),
+        website_domain=payload.get("website_domain"),
+        currency=payload.get("currency"),
+        start_date=payload["start_date"],
+        end_date=payload["end_date"],
+        data=_numeric_rows(
+            payload,
+            metric_keys=list(TRAFFIC_METRIC_KEYS),
+            row_model=TrafficSourceRow,
+        ),
     )
 
 

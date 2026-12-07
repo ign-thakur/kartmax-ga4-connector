@@ -1,0 +1,11 @@
+{
+  "kx_api_base_url": "https://engine.uatkartmax.com/api/post-action",
+  "endpoint": "campaign-ga4",
+  "sites": [
+    {
+      "name": "default",
+      "property_id": "YOUR_GA4_PROPERTY_ID",
+      "site_token": "YOUR_SITE_TOKEN"
+    }
+  ]
+}

@@ -4,13 +4,25 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from src.clients.analytics_client import parse_source_metric_rows_from_dict
+from src.clients.analytics_client import parse_traffic_rows_from_dict
 from src.config.dates import ResolvedDateRange
+from src.mcp.report_queries import TRAFFIC_REPORT_DIMENSIONS, TRAFFIC_REPORT_METRICS
 from src.mcp.run_report_adapter import (
     McpRunReportError,
     build_run_report_arguments,
     run_report_via_mcp,
 )
+
+
+def _full_dim_values(
+    *,
+    date: str = "20261118",
+    source: str = "google",
+) -> list[dict[str, str]]:
+    return [
+        {"value": date},
+        {"value": source},
+    ]
 
 
 def test_build_run_report_arguments():
@@ -26,52 +38,80 @@ def test_build_run_report_arguments():
         property_id="123",
     )
     assert args["property_id"] == "123"
-    assert args["dimensions"] == ["date", "sessionSource"]
+    assert args["dimensions"] == list(TRAFFIC_REPORT_DIMENSIONS)
     assert args["metrics"] == ["grossPurchaseRevenue"]
     assert args["date_ranges"][0]["start_date"] == "2026-11-01"
 
+    merged = build_run_report_arguments(
+        date_range=date_range,
+        property_id="123",
+        metrics=list(TRAFFIC_REPORT_METRICS),
+    )
+    assert merged["metrics"] == list(TRAFFIC_REPORT_METRICS)
 
-def test_parse_source_metric_rows_from_dict_uses_dimension_headers_order():
+
+def test_parse_traffic_rows_from_dict_uses_dimension_headers_order():
     payload = {
-        "dimension_headers": [{"name": "sessionSource"}, {"name": "date"}],
-        "metric_headers": [{"name": "sessions"}],
+        "dimension_headers": [
+            {"name": "sessionSource"},
+            {"name": "date"},
+        ],
+        "metric_headers": [
+            {"name": "grossPurchaseRevenue"},
+            {"name": "sessions"},
+        ],
         "rows": [
             {
-                "dimension_values": [{"value": "duckduckgo"}, {"value": "20261118"}],
-                "metric_values": [{"value": "4"}],
+                "dimension_values": [
+                    {"value": "duckduckgo"},
+                    {"value": "20261118"},
+                ],
+                "metric_values": [{"value": "12.5"}, {"value": "4"}],
             }
         ],
     }
-    rows = parse_source_metric_rows_from_dict(payload, value_key="sessions")
+    rows = parse_traffic_rows_from_dict(payload)
     assert rows == [
-        {"date": "2026-11-18", "source": "duckduckgo", "sessions": "4"},
+        {
+            "date": "2026-11-18",
+            "utm_source": "duckduckgo",
+            "source": "duckduckgo",
+            "gmv": "12.50",
+            "sessions": "4",
+        },
     ]
 
 
 def test_parse_source_metric_rows_from_dict_preserves_raw_source():
     payload = {
+        "dimension_headers": [{"name": n} for n in TRAFFIC_REPORT_DIMENSIONS],
+        "metric_headers": [{"name": "sessions"}],
         "rows": [
             {
-                "dimension_values": [{"value": "20261118"}, {"value": "google"}],
+                "dimension_values": _full_dim_values(source="google"),
                 "metric_values": [{"value": "99"}],
             },
             {
-                "dimension_values": [{"value": "20261118"}, {"value": "(direct)"}],
+                "dimension_values": _full_dim_values(source="(direct)"),
                 "metric_values": [{"value": "1"}],
             },
-        ]
+        ],
     }
-    rows = parse_source_metric_rows_from_dict(payload, value_key="sessions")
-    assert rows[0] == {"date": "2026-11-18", "source": "google", "sessions": "99"}
-    assert rows[1]["source"] == "(direct)"
+    rows = parse_traffic_rows_from_dict(payload, metric_keys=["sessions"])
+    assert rows[0]["utm_source"] == "google"
+    assert rows[0]["source"] == "google"
+    assert rows[0]["sessions"] == "99"
+    assert rows[1]["utm_source"] == "(direct)"
 
 
 @patch("src.mcp.run_report_adapter.call_mcp_tool", new_callable=AsyncMock)
 def test_run_report_via_mcp_success(mock_call):
     ga4_payload = {
+        "dimension_headers": [{"name": n} for n in TRAFFIC_REPORT_DIMENSIONS],
+        "metric_headers": [{"name": "sessions"}],
         "rows": [
             {
-                "dimension_values": [{"value": "20261118"}, {"value": "facebook.com"}],
+                "dimension_values": _full_dim_values(source="facebook.com"),
                 "metric_values": [{"value": "10"}],
             }
         ],
@@ -95,7 +135,7 @@ def test_run_report_via_mcp_success(mock_call):
     )
     assert property_id == "352673114"
     assert currency == "INR"
-    assert data[0]["source"] == "facebook.com"
+    assert data[0]["utm_source"] == "facebook.com"
     mock_call.assert_awaited_once()
     assert mock_call.await_args.kwargs.get("authenticated") is True
 

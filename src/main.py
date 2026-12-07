@@ -3,6 +3,7 @@ import typer
 
 from src.auth.ga4_client import test_ga4_connection
 from src.cli.commands import report_app
+from src.cli.push import push_app
 from src.config.logging_config import configure_logging
 from src.mcp.client import (
     RUN_REPORT_TOOL,
@@ -18,6 +19,7 @@ app = typer.Typer(
     help="KartmaX Google Analytics Connector",
 )
 app.add_typer(report_app, name="report")
+app.add_typer(push_app, name="push")
 
 
 @app.callback()

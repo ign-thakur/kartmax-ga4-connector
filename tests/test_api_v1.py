@@ -94,10 +94,17 @@ def test_sessions_api_rows_use_separate_source_and_metric_keys(client):
             },
         )
     assert response.status_code == 200
+    expected_keys = {
+        "date",
+        "source",
+        "utm_source",
+        "sessions",
+    }
     for row in response.json()["data"]:
-        assert set(row.keys()) == {"date", "source", "sessions"}
+        assert set(row.keys()) == expected_keys
         assert "sourcesessions" not in row
         assert row["source"] != "sourcesessions"
+        assert row["utm_source"] == row["source"]
 
 
 @patch("src.api.service.fetch_gmv_by_source", return_value=GMV_PAYLOAD)

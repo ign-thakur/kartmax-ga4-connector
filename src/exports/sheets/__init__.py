@@ -1,5 +1,7 @@
-"""Google Sheets export for KartmaX source reports."""
+"""Google Sheets export for KartmaX source reports.
 
-from src.exports.sheets.export_service import export_reports_to_google_sheets
+Import ``export_service`` / ``upsert`` modules directly to avoid circular imports
+with the FastAPI routes package.
+"""
 
-__all__ = ["export_reports_to_google_sheets"]
+__all__: list[str] = []

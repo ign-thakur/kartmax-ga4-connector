@@ -18,22 +18,41 @@ We **do not** want rolled-up channel groups such as Organic Search, Paid Search,
 
 Both reports use **dynamic `start_date` / `end_date`**, **daily granularity**, and **MCP `run_report`** as the data-access path (Steps 1–2).
 
-### 1. GMV by source
+### Shared dimensions (channel only)
+
+| GA4 dimension | JSON / KX column |
+|---------------|------------------|
+| `date` | `date` |
+| `sessionSource` | `utm_source` (+ `source` alias) |
+
+One GA4 / KX row per **date + channel** (`utm_source`). GMV and sessions are totals for that channel (no medium/campaign/content/device breakdown).
+
+### 1. Traffic by source (merged, preferred)
 
 | Field | Value |
 |--------|--------|
 | Dimensions | `date`, `sessionSource` |
+| Metrics | `grossPurchaseRevenue`, `sessions` |
+| Envelope | `property_id`, `website_domain`, `report_type`, dates, `currency`, `data` |
+| Row shape | `{ date, utm_source, source, gmv, sessions }` (`gmv` two decimals) |
+| JSON `report_type` | `traffic_by_source` |
+
+### 2. GMV by source
+
+| Field | Value |
+|--------|--------|
+| Dimensions | same shared set |
 | Metric | `grossPurchaseRevenue` |
-| Row shape | `{ "date": "YYYY-MM-DD", "source": "<GA4 raw>", "gmv": "<string numeric>" }` |
-| JSON `report_type` | `gmv_by_source` (see naming migration below) |
+| Row shape | traffic dims + `{ "gmv": "<string numeric>" }` |
+| JSON `report_type` | `gmv_by_source` |
 
-### 2. Sessions by source
+### 3. Sessions by source
 
 | Field | Value |
 |--------|--------|
-| Dimensions | `date`, `sessionSource` |
+| Dimensions | same shared set |
 | Metric | `sessions` |
-| Row shape | `{ "date": "YYYY-MM-DD", "source": "<GA4 raw>", "sessions": "<string numeric>" }` |
+| Row shape | traffic dims + `{ "sessions": "<string numeric>" }` |
 | JSON `report_type` | `sessions_by_source` |
 
 ### Implementation rules
