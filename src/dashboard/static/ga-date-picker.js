@@ -50,13 +50,6 @@
     });
   }
 
-  function formatTrigger(start, end, presetLabel) {
-    const short = (d) =>
-      d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    const year = end.getFullYear();
-    return `${presetLabel} ${short(start)} – ${short(end)}, ${year}`;
-  }
-
   function formatTriggerRangeText(start, end) {
     const short = (d) =>
       d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -172,11 +165,9 @@
 
       this.root = document.getElementById("gaDatePicker");
       this.trigger = document.getElementById("dateTrigger");
-      this.triggerLabel = document.getElementById("triggerLabel");
       this.triggerPreset = document.getElementById("triggerPreset");
       this.triggerRange = document.getElementById("triggerRange");
       this.popover = document.getElementById("datePopover");
-      this.backdrop = document.getElementById("dateBackdrop");
       this.startInput = document.getElementById("startDateInput");
       this.endInput = document.getElementById("endDateInput");
       this.monthsScroll = document.getElementById("monthsScroll");
@@ -196,6 +187,16 @@
       this.today = now;
     }
 
+    /** Apply an /api/range payload: selectable window plus the days that have data. */
+    applyApiRange(range) {
+      this.setBounds(
+        selectableMinDate(),
+        selectableMaxDate(range),
+        range.data_min_date || range.min_date,
+        range.data_max_date || range.max_date
+      );
+    }
+
     setRange(startKey, endKey, presetId = "custom") {
       this.start = parseKey(startKey);
       this.end = parseKey(endKey);
@@ -205,8 +206,29 @@
     }
 
     _bind() {
-      this.trigger.addEventListener("click", () => this.open());
-      /* backdrop does not cancel — avoids losing partial range selection */
+      this.trigger.addEventListener("click", () =>
+        this.isOpen() ? this.cancel() : this.open()
+      );
+      /* Outside click closes the popover (discarding the unapplied draft). */
+      document.addEventListener(
+        "pointerdown",
+        (event) => {
+          if (!this.isOpen()) return;
+          const target = event.target;
+          if (this.popover.contains(target) || this.trigger.contains(target)) return;
+          this.cancel();
+        },
+        true
+      );
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && this.isOpen()) {
+          this.cancel();
+          this.trigger.focus();
+        }
+      });
+      window.addEventListener("resize", () => {
+        if (this.isOpen()) this._position();
+      });
       document.getElementById("cancelBtn").addEventListener("click", () => this.cancel());
       document.getElementById("applyBtn").addEventListener("click", () => this.apply());
       const onInput = (which) => () => this._inputToDraft(which);
@@ -255,8 +277,35 @@
       this._renderMonths();
       this._setRangeHint("Click a start date, then an end date.");
       this.popover.hidden = false;
-      this.backdrop.hidden = false;
+      this._position();
       this._scrollToSelection();
+    }
+
+    isOpen() {
+      return !this.popover.hidden;
+    }
+
+    /** Currently applied range as YYYY-MM-DD keys, or null before one is set. */
+    getRangeKeys() {
+      if (!this.start || !this.end) return null;
+      return { start: toKey(this.start), end: toKey(this.end) };
+    }
+
+    /** Anchor under the trigger, right-aligned, clamped so it never leaves the viewport. */
+    _position() {
+      const margin = 8;
+      const t = this.trigger.getBoundingClientRect();
+      const width = Math.min(720, window.innerWidth - margin * 2);
+      const left = Math.max(
+        margin,
+        Math.min(t.right - width, window.innerWidth - width - margin)
+      );
+      const top = Math.max(margin, t.bottom + 6);
+      this.popover.style.width = `${width}px`;
+      this.popover.style.left = `${left}px`;
+      this.popover.style.right = "auto";
+      this.popover.style.top = `${top}px`;
+      this.popover.style.maxHeight = `${Math.max(260, window.innerHeight - top - margin)}px`;
     }
 
     _setRangeHint(text) {
@@ -266,7 +315,6 @@
 
     cancel() {
       this.popover.hidden = true;
-      this.backdrop.hidden = true;
       this._syncDraft();
     }
 
@@ -281,7 +329,6 @@
       this.end = e;
       this._updateTrigger();
       this.popover.hidden = true;
-      this.backdrop.hidden = true;
       const startKey = toKey(s);
       const endKey = toKey(e);
       saveSelectedRange(startKey, endKey, this.activePreset);
@@ -326,19 +373,8 @@
       if (!this.start || !this.end) return;
       const preset = PRESETS.find((p) => p.id === this.activePreset);
       const label = preset ? preset.label : "Custom";
-      if (this.triggerPreset && this.triggerRange) {
-        this.triggerPreset.textContent = label;
-        this.triggerRange.textContent = formatTriggerRangeText(
-          this.start,
-          this.end
-        );
-      } else if (this.triggerLabel) {
-        this.triggerLabel.textContent = formatTrigger(
-          this.start,
-          this.end,
-          label
-        );
-      }
+      this.triggerPreset.textContent = label;
+      this.triggerRange.textContent = formatTriggerRangeText(this.start, this.end);
     }
 
     _isDisabled(key) {
@@ -434,7 +470,9 @@
         cursor = new Date(year, month + 1, 1);
       }
 
+      const scrollTop = this.monthsScroll.scrollTop;
       this.monthsScroll.innerHTML = html;
+      this.monthsScroll.scrollTop = scrollTop;
       this.monthsScroll.querySelectorAll(".ga-day[data-date]").forEach((btn) => {
         btn.addEventListener("click", () => this._onDayClick(btn.dataset.date));
       });
@@ -445,7 +483,11 @@
       if (!target) return;
       const key = `${target.getFullYear()}-${pad(target.getMonth() + 1)}`;
       const el = this.monthsScroll.querySelector(`[data-month="${key}"]`);
-      if (el) el.scrollIntoView({ block: "center" });
+      if (!el) return;
+      /* Scroll only the months list (scrollIntoView would also scroll the page behind it). */
+      const box = this.monthsScroll;
+      const offset = el.getBoundingClientRect().top - box.getBoundingClientRect().top;
+      box.scrollTop += offset - (box.clientHeight - el.offsetHeight) / 2;
     }
   }
 

@@ -1,5 +1,6 @@
 import logging
 
+from src.kx.sites import resolve_website_domain
 from src.config.dates import ResolvedDateRange
 from src.mcp.report_queries import SESSIONS_METRIC
 from src.mcp.run_report_adapter import McpRunReportError, run_report_via_mcp
@@ -47,6 +48,7 @@ def fetch_sessions_by_source(
         report_type=REPORT_TYPE,
         start_date=date_range.label_start,
         end_date=date_range.label_end,
+        website_domain=resolve_website_domain(resolved_id),
         data=data,
     )
     logger.info("Sessions by source: %s rows", len(data))
@@ -60,4 +62,3 @@ def run_and_save_sessions_by_source(date_range: ResolvedDateRange):
 
 
 fetch_sessions_by_channel = fetch_sessions_by_source
-run_and_save_sessions_by_channel = run_and_save_sessions_by_source

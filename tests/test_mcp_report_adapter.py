@@ -82,6 +82,37 @@ def test_parse_traffic_rows_from_dict_uses_dimension_headers_order():
     ]
 
 
+def test_parse_traffic_rows_from_dict_maps_transaction_id_to_order_id():
+    payload = {
+        "dimension_headers": [
+            {"name": "date"},
+            {"name": "sessionSource"},
+            {"name": "transactionId"},
+        ],
+        "metric_headers": [{"name": "grossPurchaseRevenue"}],
+        "rows": [
+            {
+                "dimension_values": [
+                    {"value": "20261130"},
+                    {"value": "google"},
+                    {"value": "WP-10001"},
+                ],
+                "metric_values": [{"value": "1499"}],
+            }
+        ],
+    }
+    rows = parse_traffic_rows_from_dict(payload, metric_keys=["gmv"])
+    assert rows == [
+        {
+            "date": "2026-11-30",
+            "utm_source": "google",
+            "order_id": "WP-10001",
+            "source": "google",
+            "gmv": "1499.00",
+        },
+    ]
+
+
 def test_parse_source_metric_rows_from_dict_preserves_raw_source():
     payload = {
         "dimension_headers": [{"name": n} for n in TRAFFIC_REPORT_DIMENSIONS],

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from src.kx.sites import resolve_website_domain
 from src.config.dates import ResolvedDateRange
 from src.mcp.report_queries import TRAFFIC_REPORT_METRICS, TRAFFIC_ROW_METRIC_KEYS
 from src.mcp.run_report_adapter import McpRunReportError, run_report_via_mcp
@@ -50,6 +51,7 @@ def fetch_traffic_by_source(
         start_date=date_range.label_start,
         end_date=date_range.label_end,
         currency=currency,
+        website_domain=resolve_website_domain(resolved_id),
         data=data,
     )
     logger.info("Traffic by source: %s rows", len(data))

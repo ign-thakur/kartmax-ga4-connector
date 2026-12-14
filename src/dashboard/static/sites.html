@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Site mappings — KartmaX GA4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/ga4-theme.css?v=6" />
+  <style>
+    /* Site mappings page (property ID <> site token <> site URL). */
+
+    .sites-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--ga-divider);
+      background: var(--ga-surface);
+      color: var(--ga-primary);
+      font: 500 13px/20px var(--ga-font);
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .sites-btn .material-symbols-outlined { font-size: 18px; }
+
+    .sites-btn:hover:not(:disabled) { background: rgba(26, 115, 232, 0.06); }
+
+    .sites-btn.primary {
+      background: var(--ga-primary);
+      border-color: var(--ga-primary);
+      color: #fff;
+    }
+
+    .sites-btn.primary:hover:not(:disabled) { background: #1765cc; }
+
+    .sites-btn:disabled { opacity: 0.5; cursor: default; }
+
+    .sites-btn.danger { color: #c5221f; }
+
+    .sites-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 16px;
+      align-items: end;
+    }
+
+    .sites-form label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ga-text-secondary);
+    }
+
+    .sites-form input[type="text"],
+    .sites-form input[type="url"],
+    .sites-form input[type="password"] {
+      font: 300 14px/20px var(--ga-font);
+      color: var(--ga-text);
+      padding: 8px 10px;
+      border: 1px solid var(--ga-divider);
+      border-radius: 4px;
+      background: var(--ga-surface);
+    }
+
+    .sites-form input:focus {
+      outline: none;
+      border-color: var(--ga-primary);
+      box-shadow: 0 0 0 1px var(--ga-primary);
+    }
+
+    .sites-form label.sites-check {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--ga-text);
+      grid-column: 1 / -1;
+    }
+
+    .sites-form-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      gap: 8px;
+    }
+
+    .sites-notice {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      background: #e6f4ea;
+      color: #137333;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+
+    .sites-token {
+      font-family: Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: var(--ga-text-secondary);
+    }
+
+    .sites-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .sites-badge.active { background: #e6f4ea; color: #137333; }
+    .sites-badge.inactive { background: #f1f3f4; color: #5f6368; }
+
+    .adv-table tr.is-inactive td { color: var(--ga-text-secondary); }
+    .adv-table a.site-link { color: var(--ga-primary); text-decoration: none; }
+    .adv-table a.site-link:hover { text-decoration: underline; }
+  </style>
+</head>
+<body class="gafe">
+  <header class="gmp-suite-header" role="banner">
+    <div class="gmp-product-lockup">
+      <img class="gmp-brand-logo" src="/static/kartmax-logo.jpg" alt="KartmaX" decoding="async" />
+      <span style="color:var(--ga-divider)">|</span>
+      <span>Analytics connector</span>
+    </div>
+    <span class="gmp-header-spacer"></span>
+  </header>
+
+  <div class="app-content">
+    <nav class="ga-primary-nav" aria-label="Main pages">
+      <a href="/events" class="nav-icon" title="Reports">
+        <span class="material-symbols-outlined" aria-hidden="true">insert_chart</span>
+      </a>
+      <a href="/" class="nav-icon" title="Channel overview">
+        <span class="material-symbols-outlined" aria-hidden="true">donut_small</span>
+      </a>
+      <a href="/sites" class="nav-icon selected" title="Site mappings" aria-current="page">
+        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+      </a>
+    </nav>
+
+    <nav class="ga-secondary-nav" aria-label="Secondary navigation">
+      <div class="nav-section">
+        <div class="nav-group">Reports</div>
+        <a class="nav-item" href="/">Channel overview</a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-group">Life cycle</div>
+        <a class="nav-item" href="/events">Events: Event name</a>
+      </div>
+      <div class="nav-section">
+        <div class="nav-group">Setup</div>
+        <a class="nav-item selected" href="/sites">Site mappings</a>
+      </div>
+    </nav>
+
+    <div class="app-main-content">
+      <div class="ga-report">
+        <div class="ga-report-header">
+          <div class="report-controls">
+            <div class="left-column">
+              <div class="report-title-section">
+                <span class="report-selector-title">Setup:</span>
+                <h1 class="report-title-main">Site mappings</h1>
+              </div>
+              <p id="meta" class="table-footer-meta"></p>
+            </div>
+            <div class="report-controls-right">
+              <button type="button" class="sites-btn primary" id="addToggle">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                Add mapping
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ga-report-content">
+          <p id="status" class="ga-status" style="display:none"></p>
+          <p id="notice" class="sites-notice" hidden></p>
+
+          <div class="ga-card-list-content explorer">
+            <section class="xap-card wide" id="addCard" hidden>
+              <div class="explorer-title"><h2>Add a mapping</h2></div>
+              <form id="addForm" class="sites-form" autocomplete="off">
+                <label>Store name
+                  <input name="name" type="text" required maxlength="100" placeholder="Popular Shoe Mart" />
+                </label>
+                <label>GA4 property ID
+                  <input name="property_id" type="text" required inputmode="numeric" pattern="\d{1,12}" placeholder="406331183" />
+                </label>
+                <label>KX site token
+                  <input name="site_token" type="password" required minlength="6" maxlength="128" placeholder="Paste the site token" autocomplete="new-password" />
+                </label>
+                <label>Site URL
+                  <input name="site_url" type="url" required placeholder="https://store.example.com" />
+                </label>
+                <label class="sites-check">
+                  <input name="active" type="checkbox" checked /> Active (fetch from GA4 and push to KX)
+                </label>
+                <div class="sites-form-actions">
+                  <button type="submit" class="sites-btn primary" id="addSubmit">Save mapping</button>
+                  <button type="button" class="sites-btn" id="addCancel">Cancel</button>
+                </div>
+              </form>
+            </section>
+
+            <section class="xap-card wide">
+              <div class="explorer-title"><h2>Stores connected to the Analytics API</h2></div>
+              <div class="table-scroller">
+                <table class="adv-table">
+                  <thead>
+                    <tr>
+                      <th>Store</th>
+                      <th>GA4 property ID</th>
+                      <th>KX site token</th>
+                      <th>Site URL</th>
+                      <th>Status</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="sitesBody">
+                    <tr><td colspan="6">Loading…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="table-footer-meta">
+                Only <strong>active</strong> stores are fetched from GA4 and pushed to the KX Analytics API.
+                Tokens are shown masked.
+              </p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/shell.js?v=1"></script>
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+
+      function esc(value) {
+        return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+        }[c]));
+      }
+
+      function showError(message) {
+        const el = $("status");
+        el.textContent = message || "";
+        el.style.display = message ? "block" : "none";
+      }
+
+      function showNotice(message) {
+        const el = $("notice");
+        el.textContent = message || "";
+        el.hidden = !message;
+      }
+
+      async function api(path, options) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+        });
+        const body = await res.json().catch(() => null);
+        if (!res.ok) {
+          const detail = body && body.detail;
+          const text = Array.isArray(detail)
+            ? detail.map((d) => d.msg).join("; ")
+            : detail || `Request failed (${res.status}).`;
+          throw new Error(text);
+        }
+        return body;
+      }
+
+      function render(data) {
+        const sites = data.sites || [];
+        const activeCount = sites.filter((s) => s.active).length;
+        $("meta").textContent =
+          `KX API: ${data.api_base_url}/<site token>/${data.endpoint} · ` +
+          `${sites.length} stores · ${activeCount} active`;
+
+        const body = $("sitesBody");
+        if (!sites.length) {
+          body.innerHTML = '<tr><td colspan="6">No mappings yet. Use “Add mapping”.</td></tr>';
+          return;
+        }
+        body.innerHTML = sites.map((s, i) => {
+          const url = s.site_url
+            ? `<a class="site-link" href="${esc(s.site_url)}" target="_blank" rel="noopener noreferrer">${esc(s.site_url)}</a>`
+            : "—";
+          const badge = s.active
+            ? '<span class="sites-badge active">Active</span>'
+            : '<span class="sites-badge inactive">Inactive</span>';
+          const action = s.active
+            ? `<button type="button" class="sites-btn danger" data-pid="${esc(s.property_id)}" data-active="false">Deactivate</button>`
+            : `<button type="button" class="sites-btn" data-pid="${esc(s.property_id)}" data-active="true">Activate</button>`;
+          const classes = [i % 2 ? "" : "shaded", s.active ? "" : "is-inactive"].join(" ").trim();
+          return `<tr class="${classes}">
+            <td>${esc(s.name)}</td>
+            <td>${esc(s.property_id)}</td>
+            <td class="sites-token">${esc(s.site_token_masked)}</td>
+            <td>${url}</td>
+            <td>${badge}</td>
+            <td class="num">${action}</td>
+          </tr>`;
+        }).join("");
+      }
+
+      async function load() {
+        showError("");
+        try {
+          render(await api("/api/kx-sites"));
+        } catch (err) {
+          $("sitesBody").innerHTML = '<tr><td colspan="6">Could not load mappings.</td></tr>';
+          showError(err.message);
+        }
+      }
+
+      function toggleAddCard(show) {
+        $("addCard").hidden = !show;
+        if (show) $("addForm").elements.name.focus();
+      }
+
+      $("addToggle").addEventListener("click", () => toggleAddCard($("addCard").hidden));
+      $("addCancel").addEventListener("click", () => {
+        $("addForm").reset();
+        toggleAddCard(false);
+      });
+
+      $("addForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const submit = $("addSubmit");
+        showError("");
+        showNotice("");
+        submit.disabled = true;
+        try {
+          const saved = await api("/api/kx-sites", {
+            method: "POST",
+            body: JSON.stringify({
+              name: form.elements.name.value,
+              property_id: form.elements.property_id.value,
+              site_token: form.elements.site_token.value,
+              site_url: form.elements.site_url.value,
+              active: form.elements.active.checked,
+            }),
+          });
+          form.reset();
+          toggleAddCard(false);
+          showNotice(`Saved “${saved.name}” (${saved.property_id}) as ${saved.active ? "active" : "inactive"}.`);
+          await load();
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          submit.disabled = false;
+        }
+      });
+
+      $("sitesBody").addEventListener("click", async (event) => {
+        const button = event.target.closest("button[data-pid]");
+        if (!button) return;
+        showError("");
+        showNotice("");
+        button.disabled = true;
+        try {
+          const saved = await api(`/api/kx-sites/${encodeURIComponent(button.dataset.pid)}`, {
+            method: "PATCH",
+            body: JSON.stringify({ active: button.dataset.active === "true" }),
+          });
+          showNotice(`${saved.name} is now ${saved.active ? "active" : "inactive"}.`);
+          await load();
+        } catch (err) {
+          showError(err.message);
+          button.disabled = false;
+        }
+      });
+
+      load();
+    })();
+  </script>
+</body>
+</html>

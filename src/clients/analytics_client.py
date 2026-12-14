@@ -11,21 +11,16 @@ from google.analytics.data_v1beta.types import (
 
 from src.auth.ga4_client import get_ga4_client
 from src.mcp.report_queries import (
-    DATE_DIMENSION,
     DIMENSION_JSON_KEYS,
     GMV_METRIC,
     METRIC_JSON_KEYS,
     SESSIONS_METRIC,
-    SOURCE_DIMENSION,
     TRAFFIC_REPORT_DIMENSIONS,
 )
 
 logger = logging.getLogger(__name__)
 
 EVENT_DIMENSION = "eventName"
-
-# Re-export for modules that import dimensions from this client.
-__all_dimension_exports__ = (DATE_DIMENSION, SOURCE_DIMENSION, EVENT_DIMENSION)
 
 EVENT_SUMMARY_METRICS = [
     "sessions",
@@ -72,9 +67,10 @@ def run_report_query(
     metrics: list[str],
     start_date: str,
     end_date: str,
+    property_id: str | None = None,
 ) -> tuple[RunReportResponse, str]:
     """Generic GA4 Data API runReport (same style as google-analytics-mcp run_report)."""
-    client, property_id = get_ga4_client()
+    client, property_id = get_ga4_client(property_id)
 
     request = RunReportRequest(
         property=f"properties/{property_id}",
@@ -117,21 +113,6 @@ def format_gmv(raw: str | None) -> str:
         return f"{float(raw):.2f}"
     except (TypeError, ValueError):
         return "0.00"
-
-
-def format_ad_link(website_domain: str | None, landing_path: str | None) -> str:
-    """Build a full landing/ad URL from hostName + landingPagePlusQueryString."""
-    path = normalize_dimension_value(landing_path)
-    host = normalize_dimension_value(website_domain)
-    if path in ("(not set)",):
-        return path
-    if path.startswith("http://") or path.startswith("https://"):
-        return path
-    if host != "(not set)":
-        if path.startswith("/"):
-            return f"https://{host}{path}"
-        return f"https://{host}/{path}"
-    return path
 
 
 def parse_dimension_metric_rows(
@@ -304,15 +285,6 @@ def _header_names(headers: Any) -> list[str]:
         if name:
             names.append(str(name))
     return names
-
-
-def parse_source_metric_rows_from_dict(
-    payload: dict[str, Any],
-    *,
-    value_key: str,
-) -> list[dict[str, Any]]:
-    """Parse GA4 runReport dict into traffic rows (single metric)."""
-    return parse_traffic_rows_from_dict(payload, metric_keys=[value_key])
 
 
 def parse_traffic_rows_from_dict(

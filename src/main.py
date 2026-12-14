@@ -5,6 +5,7 @@ from src.auth.ga4_client import test_ga4_connection
 from src.cli.commands import report_app
 from src.cli.push import push_app
 from src.config.logging_config import configure_logging
+from src.dashboard import auth
 from src.mcp.client import (
     RUN_REPORT_TOOL,
     McpClientError,
@@ -20,6 +21,58 @@ app = typer.Typer(
 )
 app.add_typer(report_app, name="report")
 app.add_typer(push_app, name="push")
+
+user_app = typer.Typer(help="Manage dashboard login users (stored in .secrets/dashboard-users.json).")
+app.add_typer(user_app, name="dashboard-user")
+
+
+@user_app.command("add")
+def add_user(
+    email: str = typer.Option(..., "--email", help="Login email"),
+    name: str = typer.Option(..., "--name", help="Display name"),
+    phone: str = typer.Option("", "--phone", help="Optional phone number"),
+    password: str = typer.Option(
+        ...,
+        "--password",
+        prompt=True,
+        confirmation_prompt=True,
+        hide_input=True,
+        help="Prompted (hidden) when omitted. Min 8 characters.",
+    ),
+):
+    """Create a user, or reset the name/password if the email already exists."""
+    try:
+        user = auth.add_user(email, name, password, phone)
+    except auth.AuthError as exc:
+        typer.echo(f"Error: {exc}")
+        raise typer.Exit(code=1) from exc
+    typer.echo(f"Saved dashboard user: {user['name']} <{user['email']}>")
+
+
+@user_app.command("list")
+def list_users():
+    """List dashboard users (never shows passwords)."""
+    users = auth.list_users()
+    if not users:
+        typer.echo("No dashboard users yet. Add one with: dashboard-user add")
+        return
+    for user in users:
+        phone = f"  {user['phone']}" if user.get("phone") else ""
+        typer.echo(f"{user['email']}  ({user['name']}){phone}  created {user['created_at']}")
+
+
+@user_app.command("remove")
+def remove_user(email: str = typer.Option(..., "--email", help="Login email")):
+    """Remove a user; their open sessions stop working immediately."""
+    try:
+        removed = auth.remove_user(email)
+    except auth.AuthError as exc:
+        typer.echo(f"Error: {exc}")
+        raise typer.Exit(code=1) from exc
+    if not removed:
+        typer.echo("No such user.")
+        raise typer.Exit(code=1)
+    typer.echo("Removed.")
 
 
 @app.callback()

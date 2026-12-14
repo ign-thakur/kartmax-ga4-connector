@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign in — KartmaX GA4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/ga4-theme.css?v=6" />
+  <style>
+    /* Login page. Font: Inter, normal, weight 300 (set in ga4-theme.css via --ga-font). */
+    body.gafe.login-page {
+      min-height: 100vh;
+      overflow: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f8f9fa;
+      font-family: 'Inter', -apple-system, "Segoe UI", sans-serif;
+      font-style: normal;
+      font-weight: 300;
+    }
+
+    .login-card {
+      width: min(400px, calc(100vw - 2rem));
+      padding: 2rem 2rem 1.75rem;
+      background: #fff;
+      border: 1px solid #dadce0;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(60, 64, 67, 0.2), 0 4px 12px rgba(60, 64, 67, 0.08);
+    }
+
+    .login-logo {
+      display: block;
+      height: 32px;
+      width: auto;
+    }
+
+    .login-product {
+      margin: 0.5rem 0 1.5rem;
+      font-size: 13px;
+      color: #5f6368;
+    }
+
+    .login-card h1 {
+      margin: 0 0 1rem;
+      font-size: 22px;
+      font-weight: 400;
+      color: #202124;
+    }
+
+    .login-card label {
+      display: block;
+      margin: 0.9rem 0 0.3rem;
+      font-size: 12px;
+      color: #5f6368;
+    }
+
+    .login-card input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.6rem 0.7rem;
+      font: inherit;
+      font-size: 14px;
+      color: #202124;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      background: #fff;
+    }
+
+    .login-card input:focus {
+      outline: none;
+      border-color: #1a73e8;
+      box-shadow: 0 0 0 1px #1a73e8;
+    }
+
+    .login-password {
+      position: relative;
+    }
+
+    .login-password input {
+      padding-right: 4.2rem;
+    }
+
+    .login-toggle {
+      position: absolute;
+      top: 50%;
+      right: 0.4rem;
+      transform: translateY(-50%);
+      padding: 0.25rem 0.5rem;
+      font: inherit;
+      font-size: 12px;
+      color: #1a73e8;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .login-toggle:hover {
+      background: #f6fafe;
+    }
+
+    .login-error {
+      margin: 0.9rem 0 0;
+      padding: 0.55rem 0.7rem;
+      font-size: 13px;
+      color: #b3261e;
+      background: #fce8e6;
+      border-radius: 4px;
+    }
+
+    .login-error[hidden] {
+      display: none;
+    }
+
+    .login-submit {
+      width: 100%;
+      margin-top: 1.25rem;
+      padding: 0.65rem 1rem;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      background: #1a73e8;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .login-submit:hover:not(:disabled) {
+      background: #1765cc;
+    }
+
+    .login-submit:disabled {
+      opacity: 0.6;
+      cursor: progress;
+    }
+  </style>
+</head>
+<body class="gafe login-page">
+  <main class="login-card" aria-labelledby="loginTitle">
+    <img class="login-logo" src="/static/kartmax-logo.jpg" alt="KartmaX" decoding="async" />
+    <p class="login-product">Analytics connector</p>
+    <h1 id="loginTitle">Sign in</h1>
+
+    <form id="loginForm" novalidate>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="username" required autofocus />
+
+      <label for="password">Password</label>
+      <div class="login-password">
+        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <button type="button" id="togglePassword" class="login-toggle" aria-label="Show password" aria-pressed="false">Show</button>
+      </div>
+
+      <p id="loginError" class="login-error" role="alert" hidden></p>
+
+      <button type="submit" id="loginSubmit" class="login-submit">Sign in</button>
+    </form>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById("loginForm");
+      const emailEl = document.getElementById("email");
+      const passwordEl = document.getElementById("password");
+      const errorEl = document.getElementById("loginError");
+      const submitEl = document.getElementById("loginSubmit");
+      const toggleEl = document.getElementById("togglePassword");
+
+      /** Same-site absolute paths only (the server validates this again). */
+      function nextTarget() {
+        const raw = new URLSearchParams(location.search).get("next") || "/";
+        return raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\") ? raw : "/";
+      }
+
+      function showError(message) {
+        errorEl.textContent = message;
+        errorEl.hidden = !message;
+      }
+
+      toggleEl.addEventListener("click", () => {
+        const show = passwordEl.type === "password";
+        passwordEl.type = show ? "text" : "password";
+        toggleEl.textContent = show ? "Hide" : "Show";
+        toggleEl.setAttribute("aria-pressed", String(show));
+        toggleEl.setAttribute("aria-label", show ? "Hide password" : "Show password");
+      });
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        showError("");
+        const email = emailEl.value.trim();
+        const password = passwordEl.value;
+        if (!email || !password) {
+          showError("Enter your email and password.");
+          return;
+        }
+
+        submitEl.disabled = true;
+        submitEl.textContent = "Signing in…";
+        try {
+          const res = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, password, next: nextTarget() }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showError(
+              typeof body.detail === "string" ? body.detail : "Could not sign in. Please try again."
+            );
+            passwordEl.select();
+            return;
+          }
+          location.replace(body.next || "/");
+        } catch {
+          showError("Could not reach the server. Please try again.");
+        } finally {
+          submitEl.disabled = false;
+          submitEl.textContent = "Sign in";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

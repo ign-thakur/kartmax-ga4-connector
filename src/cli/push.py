@@ -25,7 +25,9 @@ def campaign_ga4(
         help="yesterday | last-7-days | last-30-days | this-month",
     ),
     site_name: str | None = typer.Option(
-        None, "--site", help="Optional site name filter from kx-sites.json"
+        None,
+        "--site",
+        help="Optional site name filter from kx-sites.json (must be active)",
     ),
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Fetch GA4 only; do not POST to KX"
@@ -34,7 +36,7 @@ def campaign_ga4(
         None, "--limit", help="Optional max rows to post per site (debug)"
     ),
 ):
-    """Fetch traffic-by-source via MCP and POST each row to KX campaign-ga4."""
+    """Fetch date + channel + device GMV, sessions and order ids via MCP and POST each row to KX campaign-ga4."""
     try:
         date_range = resolve_date_range(start_date, end_date, preset=preset)
     except ValueError as exc:

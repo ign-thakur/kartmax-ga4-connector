@@ -5,7 +5,9 @@
     {
       "name": "default",
       "property_id": "YOUR_GA4_PROPERTY_ID",
-      "site_token": "YOUR_SITE_TOKEN"
+      "site_token": "YOUR_SITE_TOKEN",
+      "site_url": "https://your-store.example.com",
+      "active": true
     }
   ]
 }

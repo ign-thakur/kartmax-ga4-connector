@@ -1,5 +1,6 @@
 import logging
 
+from src.kx.sites import resolve_website_domain
 from src.config.dates import ResolvedDateRange
 from src.mcp.report_queries import GMV_METRIC
 from src.mcp.run_report_adapter import McpRunReportError, run_report_via_mcp
@@ -48,6 +49,7 @@ def fetch_gmv_by_source(
         start_date=date_range.label_start,
         end_date=date_range.label_end,
         currency=currency,
+        website_domain=resolve_website_domain(resolved_id),
         data=data,
     )
     logger.info("GMV by source: %s rows", len(data))
@@ -60,6 +62,5 @@ def run_and_save_gmv_by_source(date_range: ResolvedDateRange):
     return payload, path
 
 
-# Backward-compatible names for dashboard imports (Step 4 will realign UI).
+# Alias used by the dashboard.
 fetch_gmv_by_channel = fetch_gmv_by_source
-run_and_save_gmv_by_channel = run_and_save_gmv_by_source
