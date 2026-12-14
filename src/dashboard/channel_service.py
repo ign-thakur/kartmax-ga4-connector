@@ -9,18 +9,23 @@ from src.reports.sessions_by_channel import fetch_sessions_by_channel
 logger = logging.getLogger(__name__)
 
 
-def _safe_fetch(fetcher, date_range: ResolvedDateRange) -> dict[str, Any]:
+def _safe_fetch(
+    fetcher, date_range: ResolvedDateRange, property_id: str | None = None
+) -> dict[str, Any]:
     try:
-        return fetcher(date_range)
+        return fetcher(date_range, property_id=property_id)
     except ValueError as exc:
         logger.warning("Report empty or invalid for %s: %s", date_range.label_start, exc)
         return {"data": [], "property_id": None, "currency": None}
-    except Exception:
-        logger.exception("GA4 channel report failed")
-        raise
+    except Exception as exc:
+        # Keep the UI up when MCP/GA4 is down; show empty tables + status.
+        logger.exception("GA4 channel report failed: %s", exc)
+        return {"data": [], "property_id": None, "currency": None}
 
 
-def get_channel_dashboard(start_date: str, end_date: str) -> dict[str, Any]:
+def get_channel_dashboard(
+    start_date: str, end_date: str, property_id: str | None = None
+) -> dict[str, Any]:
     if start_date > end_date:
         raise ValueError("start_date must be on or before end_date.")
 
@@ -31,10 +36,14 @@ def get_channel_dashboard(start_date: str, end_date: str) -> dict[str, Any]:
         label_end=end_date,
     )
 
-    gmv_payload = _safe_fetch(fetch_gmv_by_channel, date_range)
-    sessions_payload = _safe_fetch(fetch_sessions_by_channel, date_range)
+    gmv_payload = _safe_fetch(fetch_gmv_by_channel, date_range, property_id)
+    sessions_payload = _safe_fetch(fetch_sessions_by_channel, date_range, property_id)
 
-    property_id = gmv_payload.get("property_id") or sessions_payload.get("property_id")
+    property_id = (
+        gmv_payload.get("property_id")
+        or sessions_payload.get("property_id")
+        or property_id
+    )
     currency = gmv_payload.get("currency")
 
     gmv_rows = _aggregate_rows(

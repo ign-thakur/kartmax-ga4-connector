@@ -10,9 +10,10 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(PROJECT_ROOT / ".env")
 
 
-def get_ga4_client():
+def get_ga4_client(property_id: str | None = None):
+    """Data API client plus the property to query (``property_id`` or GA4_PROPERTY_ID)."""
     credentials_path = os.getenv("GOOGLE_APPLICATION_CREDENTIALS")
-    property_id = os.getenv("GA4_PROPERTY_ID")
+    property_id = (property_id or os.getenv("GA4_PROPERTY_ID") or "").strip()
 
     if not credentials_path or not property_id:
         raise ValueError("GA4 credentials path or Property ID is missing.")

@@ -41,6 +41,7 @@ def build_run_report_arguments(
     property_id: str | None = None,
     metrics: list[str] | None = None,
     metric_name: str | None = None,
+    dimensions: list[str] | None = None,
 ) -> dict[str, Any]:
     pid = property_id or get_property_id()
     if metrics is not None:
@@ -52,7 +53,7 @@ def build_run_report_arguments(
     return {
         "property_id": pid,
         "date_ranges": [build_date_range_argument(date_range)],
-        "dimensions": list(TRAFFIC_REPORT_DIMENSIONS),
+        "dimensions": list(dimensions or TRAFFIC_REPORT_DIMENSIONS),
         "metrics": metric_list,
         "limit": REPORT_LIMIT,
     }
@@ -86,6 +87,7 @@ async def run_report_via_mcp_async(
     metrics: list[str] | None = None,
     metric_name: str | None = None,
     value_key: str | None = None,
+    dimensions: list[str] | None = None,
 ) -> tuple[str, list[dict[str, Any]], str | None]:
     pid = property_id or get_property_id()
     if metrics is not None:
@@ -104,6 +106,7 @@ async def run_report_via_mcp_async(
         date_range=date_range,
         property_id=pid,
         metrics=metric_list,
+        dimensions=dimensions,
     )
     try:
         tool_result = await call_mcp_tool(
@@ -135,6 +138,7 @@ def run_report_via_mcp(
     metrics: list[str] | None = None,
     metric_name: str | None = None,
     value_key: str | None = None,
+    dimensions: list[str] | None = None,
 ) -> tuple[str, list[dict[str, Any]], str | None]:
     """Synchronous entry for report modules and CLI."""
     return asyncio.run(
@@ -144,5 +148,6 @@ def run_report_via_mcp(
             metrics=metrics,
             metric_name=metric_name,
             value_key=value_key,
+            dimensions=dimensions,
         )
     )

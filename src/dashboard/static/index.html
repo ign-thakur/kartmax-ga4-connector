@@ -6,17 +6,16 @@
   <title>Channel analytics — KartmaX GA4</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/ga4-theme.css?v=2" />
-  <link rel="stylesheet" href="/static/ga-date-picker.css?v=2" />
+  <link rel="stylesheet" href="/static/ga4-theme.css?v=6" />
+  <link rel="stylesheet" href="/static/ga-date-picker.css?v=5" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
 </head>
 <body class="gafe">
   <header class="gmp-suite-header" role="banner">
     <div class="gmp-product-lockup">
-      <span class="material-symbols-outlined" style="color:#f9ab00" aria-hidden="true">analytics</span>
-      <strong>KartmaX</strong>
+      <img class="gmp-brand-logo" src="/static/kartmax-logo.jpg" alt="KartmaX" decoding="async" />
       <span style="color:var(--ga-divider)">|</span>
       <span>Analytics connector</span>
     </div>
@@ -30,6 +29,9 @@
       </a>
       <a href="/" class="nav-icon" title="Channel overview">
         <span class="material-symbols-outlined" aria-hidden="true">donut_small</span>
+      </a>
+      <a href="/sites" class="nav-icon" title="Site mappings">
+        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
       </a>
     </nav>
 
@@ -45,14 +47,17 @@
         <a class="nav-item" href="/events">Engagement</a>
         <a class="nav-item child" href="/events">Events: Event name</a>
       </div>
+      <div class="nav-section">
+        <div class="nav-group">Setup</div>
+        <a class="nav-item" href="/sites">Site mappings</a>
+      </div>
     </nav>
 
     <div class="app-main-content">
       <div class="ga-report">
-        <div id="dateBackdrop" class="ga-backdrop" hidden></div>
-
         <div class="ga-report-header">
           <div class="global-controls">
+            <div id="storeSelector" class="store-selector"></div>
             <div class="comparison-chip" role="button" tabindex="0" aria-label="All Users">
               <span class="initial">A</span>
               <span>All Users</span>
@@ -158,7 +163,8 @@
     </div>
   </div>
 
-  <script src="/static/ga-date-picker.js"></script>
+  <script src="/static/shell.js?v=1"></script>
+  <script src="/static/ga-date-picker.js?v=4"></script>
   <script>
     let gmvChart;
     let sessionsChart;
@@ -220,24 +226,47 @@
     }
 
     function renderMeta(data) {
+      const store = KartmaxStore.current;
       const parts = [
-        `Property ${data.property_id || "—"}`,
+        store ? `${store.name} (${store.property_id})` : `Property ${data.property_id || "—"}`,
         `${data.start_date} → ${data.end_date}`,
       ];
+      if (store?.site_url) parts.push(store.site_url);
       if (data.currency) parts.push(`Currency ${data.currency}`);
       document.getElementById("meta").textContent = parts.join(" · ");
     }
 
+    let loadSeq = 0;
+
     async function loadDashboard(start, end) {
+      const seq = ++loadSeq;
       showStatus("");
       const params = new URLSearchParams({ start_date: start, end_date: end });
+      if (KartmaxStore.propertyId) params.set("property_id", KartmaxStore.propertyId);
+      const store = KartmaxStore.current;
+      document.getElementById("meta").textContent = store
+        ? `Loading ${store.name} (${store.property_id})…`
+        : "Loading…";
       const res = await fetch(`/api/dashboard?${params}`);
+      if (seq !== loadSeq) return; // a newer store/date selection superseded this one
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        showStatus(err.detail || "Failed to load dashboard.");
+        // Never leave another store's numbers on screen after a failed load.
+        renderTable("gmvBody", [], "gmv", formatGmv);
+        renderTable("sessionsBody", [], "sessions", formatSessions);
+        gmvChart = renderBarChart("gmvChart", gmvChart, [], "gmv", "GMV", "#34a853");
+        sessionsChart = renderBarChart("sessionsChart", sessionsChart, [], "sessions", "Sessions", "#1a73e8");
+        document.getElementById("meta").textContent = store
+          ? `${store.name} (${store.property_id})`
+          : "";
+        const err = await res.json().catch(() => null);
+        const detail =
+          (err && (err.detail || err.message)) ||
+          `Failed to load dashboard (${res.status}).`;
+        showStatus(detail);
         return;
       }
       const data = await res.json();
+      if (seq !== loadSeq) return;
       const hasRows =
         (data.gmv_by_channel && data.gmv_by_channel.length) ||
         (data.sessions_by_channel && data.sessions_by_channel.length);
@@ -250,23 +279,29 @@
     }
 
     async function init() {
-      const res = await fetch("/api/range");
-      const range = await res.json();
-      const initial = GADateRangeStorage.resolveInitialRange(range);
+      await KartmaxStore.ready;
+      if (!KartmaxStore.propertyId) {
+        showStatus("No active stores. Add or activate one under Site mappings.");
+        return;
+      }
+      const range = await KartmaxStore.fetchRange();
+      const initial = range && GADateRangeStorage.resolveInitialRange(range);
       if (!initial) {
-        showStatus("No exports in output/. Run report commands or connect GA4.");
+        showStatus("Could not determine a date range for this store.");
         return;
       }
       datePicker = new GADateRangePicker({ onApply: ({ start, end }) => loadDashboard(start, end) });
-      const selectableMax = GADateRangeStorage.selectableMaxDate(range);
-      datePicker.setBounds(
-        GADateRangeStorage.selectableMinDate(),
-        selectableMax,
-        range.data_min_date || range.min_date,
-        range.data_max_date || range.max_date
-      );
+      datePicker.applyApiRange(range);
       datePicker.setRange(initial.start, initial.end, initial.preset);
       await loadDashboard(initial.start, initial.end);
+
+      // Switching store keeps the chosen dates and reloads that store's data.
+      KartmaxStore.onChange(async () => {
+        const next = await KartmaxStore.fetchRange();
+        if (next) datePicker.applyApiRange(next);
+        const keys = datePicker.getRangeKeys();
+        if (keys) await loadDashboard(keys.start, keys.end);
+      });
     }
 
     init();

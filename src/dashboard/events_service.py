@@ -17,7 +17,8 @@ def _pct(part: float, whole: float) -> str:
 def get_events_view(
     start_date: str,
     end_date: str,
-    search: str = "purchase",
+    search: str = "",
+    property_id: str | None = None,
 ) -> dict[str, Any]:
     if start_date > end_date:
         raise ValueError("start_date must be on or before end_date.")
@@ -28,7 +29,7 @@ def get_events_view(
         label_start=start_date,
         label_end=end_date,
     )
-    payload = fetch_events_by_name(date_range)
+    payload = fetch_events_by_name(date_range, property_id=property_id)
     search = (search or "").strip()
     summary_rows = payload.get("summary") or []
     daily_rows = payload.get("daily") or []

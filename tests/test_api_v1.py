@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from src.dashboard.app import create_app
+from src.dashboard.auth import require_user_api, require_user_page
 from src.mcp.run_report_adapter import McpRunReportError
 
 API_KEY = "test-api-key-secret"
@@ -39,12 +40,24 @@ def client():
     return TestClient(create_app())
 
 
+TEST_STORE = {
+    "name": "William Penn",
+    "property_id": "352673114",
+    "site_url": "https://www.williampenn.net",
+}
+
+
 @pytest.fixture
 def legacy_dashboard_client():
-    """Legacy unauthenticated dashboard routes (dev-only profile)."""
+    """Dashboard routes (dev profile) with a signed-in user and one active store."""
     with patch("src.dashboard.app.is_dashboard_enabled", return_value=True):
         with patch("src.dashboard.app.is_ops_console_enabled", return_value=False):
-            yield TestClient(create_app())
+            application = create_app()
+    user = {"email": "tester@example.com", "name": "Tester", "created_at": None}
+    application.dependency_overrides[require_user_api] = lambda: user
+    application.dependency_overrides[require_user_page] = lambda: user
+    with patch("src.dashboard.repository.list_active_stores", return_value=[TEST_STORE]):
+        yield TestClient(application)
 
 
 @pytest.fixture(autouse=True)
@@ -273,3 +286,28 @@ def test_events_direct_api_still_used(mock_fetch, legacy_dashboard_client):
     )
     assert response.status_code == 200
     mock_fetch.assert_called_once()
+
+
+@patch("src.dashboard.events_service.fetch_events_by_name")
+def test_events_have_no_default_event_filter(mock_fetch, legacy_dashboard_client):
+    mock_fetch.return_value = {
+        "property_id": "352673114",
+        "report_type": "events_by_name",
+        "start_date": "2026-11-18",
+        "end_date": "2026-11-18",
+        "summary": [
+            {"event_name": "purchase", "sessions": "5"},
+            {"event_name": "page_view", "sessions": "9"},
+        ],
+        "daily": [],
+    }
+    params = {"start_date": "2026-11-18", "end_date": "2026-11-18"}
+
+    body = legacy_dashboard_client.get("/api/events", params=params).json()
+    assert body["search"] == ""
+    assert {row["event_name"] for row in body["table"]} == {"purchase", "page_view"}
+
+    filtered = legacy_dashboard_client.get(
+        "/api/events", params={**params, "search": "purchase"}
+    ).json()
+    assert [row["event_name"] for row in filtered["table"]] == ["purchase"]

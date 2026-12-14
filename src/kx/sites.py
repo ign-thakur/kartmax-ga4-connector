@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from urllib.parse import urlparse
 
 from src.config.settings import PROJECT_ROOT
 
@@ -17,6 +17,8 @@ class KxSite:
     name: str
     property_id: str
     site_token: str
+    site_url: str = ""
+    active: bool = True
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,11 @@ class KxSitesConfig:
     api_base_url: str
     endpoint: str
     sites: tuple[KxSite, ...]
+
+    @property
+    def active_sites(self) -> tuple[KxSite, ...]:
+        """Only active sites are fetched from GA4 and pushed to KX."""
+        return tuple(site for site in self.sites if site.active)
 
     def campaign_ga4_url(self, site: KxSite) -> str:
         base = self.api_base_url.rstrip("/")
@@ -64,8 +71,17 @@ def load_kx_sites_config(path: Path | None = None) -> KxSitesConfig:
                 f"Site {name!r} is missing site_token. "
                 "Add it to .secrets/kx-sites.json."
             )
+        active = entry.get("active", True)
+        if not isinstance(active, bool):
+            raise ValueError(f"Site {name!r}: active must be true or false.")
         sites.append(
-            KxSite(name=name, property_id=property_id, site_token=site_token)
+            KxSite(
+                name=name,
+                property_id=property_id,
+                site_token=site_token,
+                site_url=str(entry.get("site_url") or "").strip(),
+                active=active,
+            )
         )
 
     return KxSitesConfig(
@@ -75,16 +91,19 @@ def load_kx_sites_config(path: Path | None = None) -> KxSitesConfig:
     )
 
 
-def config_to_dict(config: KxSitesConfig) -> dict[str, Any]:
-    return {
-        "kx_api_base_url": config.api_base_url,
-        "endpoint": config.endpoint,
-        "sites": [
-            {
-                "name": site.name,
-                "property_id": site.property_id,
-                "site_token": site.site_token,
-            }
-            for site in config.sites
-        ],
-    }
+def find_site(property_id: str | None) -> KxSite | None:
+    """The mapped site for a GA4 property, or None (also when the config is unreadable)."""
+    try:
+        config = load_kx_sites_config()
+    except (OSError, ValueError):
+        return None
+    wanted = str(property_id or "").strip()
+    return next((s for s in config.sites if s.property_id == wanted), None)
+
+
+def resolve_website_domain(property_id: str | None) -> str | None:
+    """Host of the store's site URL (e.g. www.williampenn.net), for report labels."""
+    site = find_site(property_id)
+    if not site or not site.site_url:
+        return None
+    return urlparse(site.site_url).netloc or None

@@ -4,12 +4,13 @@ from typing import Any
 from src.clients.analytics_client import (
     EVENT_DIMENSION,
     EVENT_SUMMARY_METRICS,
-    DATE_DIMENSION,
     extract_currency,
     parse_dimension_metric_rows,
     run_report_query,
 )
 from src.config.dates import ResolvedDateRange
+from src.kx.sites import resolve_website_domain
+from src.mcp.report_queries import DATE_DIMENSION
 from src.reports.output import build_report_payload, write_report_json
 
 logger = logging.getLogger(__name__)
@@ -30,7 +31,9 @@ def _snake_metrics() -> list[str]:
     return SUMMARY_METRIC_KEYS
 
 
-def fetch_events_by_name(date_range: ResolvedDateRange) -> dict[str, Any]:
+def fetch_events_by_name(
+    date_range: ResolvedDateRange, *, property_id: str | None = None
+) -> dict[str, Any]:
     start = date_range.start_date
     end = date_range.end_date
 
@@ -39,12 +42,14 @@ def fetch_events_by_name(date_range: ResolvedDateRange) -> dict[str, Any]:
         metrics=EVENT_SUMMARY_METRICS,
         start_date=start,
         end_date=end,
+        property_id=property_id,
     )
     daily_response, _ = run_report_query(
         dimensions=[DATE_DIMENSION, EVENT_DIMENSION],
         metrics=["sessions", "eventCount"],
         start_date=start,
         end_date=end,
+        property_id=property_id,
     )
 
     currency = extract_currency(summary_response) or extract_currency(daily_response)
@@ -66,6 +71,7 @@ def fetch_events_by_name(date_range: ResolvedDateRange) -> dict[str, Any]:
         start_date=date_range.label_start,
         end_date=date_range.label_end,
         currency=currency,
+        website_domain=resolve_website_domain(property_id),
         data=[],
     )
     payload["summary"] = summary

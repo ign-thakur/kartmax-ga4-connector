@@ -28,7 +28,7 @@ function formatNum(value, digits = 2) {
   });
 }
 
-function renderTimeChart(series) {
+function renderTimeChart(series, search) {
   const ctx = document.getElementById("timeChart");
   if (timeChart) timeChart.destroy();
   const labels = series.map((r) => formatShortDate(r.date));
@@ -38,7 +38,7 @@ function renderTimeChart(series) {
       labels,
       datasets: [
         {
-          label: "purchase",
+          label: search || "All events",
           data: series.map((r) => r.sessions),
           borderColor: "#1a73e8",
           backgroundColor: "#1a73e8",
@@ -114,7 +114,15 @@ function renderTable(rows, currency) {
     .join("");
 }
 
+let loadSeq = 0;
+
+function storeLabel() {
+  const store = KartmaxStore.current;
+  return store ? `${store.name} (${store.property_id})` : "";
+}
+
 async function loadEvents(start, end) {
+  const seq = ++loadSeq;
   const search = document.getElementById("eventSearch").value.trim();
   showStatus("");
   const params = new URLSearchParams({
@@ -122,22 +130,27 @@ async function loadEvents(start, end) {
     end_date: end,
     search,
   });
+  if (KartmaxStore.propertyId) params.set("property_id", KartmaxStore.propertyId);
+  const tableRange = document.getElementById("tableRange");
+  tableRange.textContent = `Loading ${storeLabel()}…`;
   const res = await fetch(`/api/events?${params}`);
+  if (seq !== loadSeq) return; // a newer store/date selection superseded this one
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     showStatus(err.detail || "Failed to load events.");
+    // Never leave another store's numbers on screen after a failed load.
+    renderTimeChart([], "");
+    renderBarChart([]);
+    renderTable([], "INR");
+    tableRange.textContent = storeLabel();
     return;
   }
   const data = await res.json();
-  document.getElementById("tableRange").textContent = `${data.table.length} events · ${data.start_date} → ${data.end_date}`;
-  renderTimeChart(data.time_series);
+  if (seq !== loadSeq) return;
+  tableRange.textContent = `${storeLabel()} · ${data.table.length} events · ${data.start_date} → ${data.end_date}`;
+  renderTimeChart(data.time_series, data.search);
   renderBarChart(data.table);
   renderTable(data.table, data.currency);
-}
-
-function todayIso() {
-  const d = new Date();
-  return d.toISOString().slice(0, 10);
 }
 
 function isoDate(d) {
@@ -146,27 +159,33 @@ function isoDate(d) {
 }
 
 async function init() {
-  const res = await fetch("/api/range");
-  const range = await res.json();
-  const selectableMax = GADateRangeStorage.selectableMaxDate(range);
+  await KartmaxStore.ready;
+  if (!KartmaxStore.propertyId) {
+    showStatus("No active stores. Add or activate one under Site mappings.");
+    return;
+  }
+  const range = await KartmaxStore.fetchRange();
 
   datePicker = new GADateRangePicker({
     onApply: ({ start, end }) => loadEvents(start, end),
   });
-  datePicker.setBounds(
-    GADateRangeStorage.selectableMinDate(),
-    selectableMax,
-    range.data_min_date || range.min_date,
-    range.data_max_date || range.max_date
-  );
 
-  const initial = GADateRangeStorage.resolveInitialRange(range);
+  const initial = range && GADateRangeStorage.resolveInitialRange(range);
   if (!initial) {
-    showStatus("Unable to resolve date range. Run channel or events reports first.");
+    showStatus("Could not determine a date range for this store.");
     return;
   }
+  datePicker.applyApiRange(range);
   datePicker.setRange(initial.start, initial.end, initial.preset);
   await loadEvents(initial.start, initial.end);
+
+  // Switching store keeps the chosen dates and reloads that store's data.
+  KartmaxStore.onChange(async () => {
+    const next = await KartmaxStore.fetchRange();
+    if (next) datePicker.applyApiRange(next);
+    const keys = datePicker.getRangeKeys();
+    if (keys) await loadEvents(keys.start, keys.end);
+  });
 
   document.getElementById("eventSearch").addEventListener("input", () => {
     clearTimeout(debounceTimer);

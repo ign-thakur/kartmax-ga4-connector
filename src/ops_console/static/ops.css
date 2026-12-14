@@ -1,11 +1,11 @@
 :root {
-  --tblr-font-sans-serif: "Inter", -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto,
+  --tblr-font-sans-serif: 'Inter', -apple-system, BlinkMacSystemFont, "San Francisco", "Segoe UI", Roboto,
     "Helvetica Neue", sans-serif;
   --tblr-font-monospace: Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --tblr-gradient: linear-gradient(180deg, hsla(0, 0%, 100%, 0.15), hsla(0, 0%, 100%, 0));
   --tblr-body-font-family: var(--tblr-font-sans-serif);
   --tblr-body-font-size: 0.875rem;
-  --tblr-body-font-weight: 400;
+  --tblr-body-font-weight: 300;
   --tblr-body-line-height: 1.4285714286;
   --tblr-body-color: #1e293b;
   --tblr-body-bg: #f8fafc;
@@ -46,6 +46,7 @@ html, body {
   min-height: 100%;
   height: auto;
   font-family: var(--tblr-body-font-family);
+  font-style: normal;
   font-size: var(--tblr-body-font-size);
   font-weight: var(--tblr-body-font-weight);
   line-height: var(--tblr-body-line-height);
